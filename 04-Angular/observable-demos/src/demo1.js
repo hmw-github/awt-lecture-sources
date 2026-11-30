@@ -13,7 +13,7 @@ const numbers$ = new Observable(subscriber => {
 });
 
 numbers$
-  // filter odd numbers and multiply by 10
+  // ...?
   .pipe(
     filter(n => (n % 2) === 1),
     map(n => n * 10)
