@@ -1,8 +1,6 @@
 import { Observable } from 'rxjs';
 import { map, filter } from 'rxjs/operators';
 
-// Minimal example, run with `tsx min-example.ts`
-
 // produce numbers 1, 2, 3, one at a time
 const numbers$ = new Observable(subscriber => {
   subscriber.next(1);
@@ -13,7 +11,7 @@ const numbers$ = new Observable(subscriber => {
 });
 
 numbers$
-  // ...?
+  // preprocessing: (1) filter out even numbers (2) replace number by 10*numbers
   .pipe(
     filter(n => (n % 2) === 1),
     map(n => n * 10)

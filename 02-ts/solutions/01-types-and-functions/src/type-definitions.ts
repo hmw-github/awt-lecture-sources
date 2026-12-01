@@ -98,7 +98,6 @@ type ProductList = Product[];
  */
 type Result<T> = { ok: boolean; value: T } | { ok: boolean; error: string };
 
-
 export {
   OrderStatus,
   Product,

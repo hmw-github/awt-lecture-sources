@@ -34,7 +34,7 @@ export class ServiceCallerComponent  {
 
         this.dataService.getPhotos()
         .subscribe({
-            next: (photos) => {
+            next: (photos: Photo[]) => {
                 this.photos = [];
                 this.noLoaded = photos.length;
                 const noPhotos = Math.min(

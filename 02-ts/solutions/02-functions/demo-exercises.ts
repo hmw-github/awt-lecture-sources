@@ -42,7 +42,7 @@ function createMap<T>(...params: T[]): Map<number, T> {
 // testing
 const numbers = createMap<number>(1, 2, 3); // { 0: 1, 1: 2, 2: 3 }
 console.log(numbers);
-const strings = createMap('Hello', 'World', '!'); // TS infers T from the parameters
+const strings = createMap<string>('Hello', 'World', '!'); // TS infers T from the parameters
 console.log(strings); // Map { 0 => 'Hello', 1 => 'World', 2 => '!' }
 
 // Task 3
