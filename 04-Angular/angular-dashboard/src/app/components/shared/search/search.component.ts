@@ -11,6 +11,7 @@ import { SubscriptionService } from '../../../services/subscription.service';
 })
 export class SearchComponent implements OnInit {
   @Input() placeholder!: string;
+  @Input() suffix!: string;
   searchTerm!: string;
 
   constructor(private debounceService: DebounceService,

@@ -22,5 +22,5 @@ export class App {
   //           Currently the signal starts with an empty array.
   //           The signal is passed to <app-add-todo> and <app-todo-list> (see app.html),
   //           so both components share the same state.
-  public todos: WritableSignal<Todo[]> = signal<Todo[]>([]);
+  public todos: WritableSignal<Todo[]> = signal<Todo[]>(this.todosInit);
 }

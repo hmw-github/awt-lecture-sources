@@ -1,7 +1,7 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 
 // Create signal
-const count = signal(0); // inital value 0
+const count: WritableSignal<number> = signal(0); // inital value 0
 
 // Read value (with parentheses!)
 console.log(count());  // 0

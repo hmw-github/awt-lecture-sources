@@ -17,12 +17,13 @@ export class TodoList {
   //           of the signal "todos" whose status is 'open'.
   //           Hint: read the current value of a signal by calling it: this.todos()
   //           Question: why don't you have to update openTodos yourself when "todos" changes?
-  openTodos = computed(() => [] as Todo[]);
+  openTodos = computed(() => this.todos().filter(todo => todo.status == 'open'));
 
   constructor() {
     // TODO 5.1: register an effect that logs the current todos to the browser console
     //           every time the signal "todos" changes.
     //           Question: how does Angular know which signals the effect depends on?
+    effect(() => console.log(this.todos()));
   }
 
   close(todo: Todo) {
@@ -31,6 +32,7 @@ export class TodoList {
     //           in which the todo with the same id is replaced by a new Todo object
     //           with status 'closed'. All other todos stay unchanged.
     //           Question: what happens if you only change todo.status without updating the signal?
-    this.todos.update(todos => []);
+    this.todos.update(todos => todos.map(
+      t => t.id == todo.id ? new Todo(t.id, t.description, 'closed') : t));
   }
 }

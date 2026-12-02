@@ -26,6 +26,6 @@ export class AddTodo {
     //           Use todos.update(...) and return a NEW array containing the old todos plus newTodo.
     //           Question: why does todos().push(newTodo) not work reliably?
     this.description = '';
-
+    this.todos.update((todos) => [...todos, newTodo]);
   }
 }
