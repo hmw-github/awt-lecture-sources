@@ -1,4 +1,4 @@
-import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy, WritableSignal } from '@angular/core';
 import { CounterComponent } from "../counter.component";
 
 @Component({
@@ -10,5 +10,5 @@ import { CounterComponent } from "../counter.component";
   standalone: true
 })
 export class App {
-    count = signal(0);
+    count: WritableSignal<number> = signal(0);
 }

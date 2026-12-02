@@ -21,6 +21,8 @@ export class CounterComponent {
   }
   
   increment() {
-    this.count.set(this.count() + 1);
+    //this.count.set(this.count() + 1);
+    // or update:
+    this.count.update(() => this.count() + 1);
   }
 }
