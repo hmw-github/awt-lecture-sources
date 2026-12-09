@@ -21,7 +21,17 @@ function TodoList() {
       status: "open",
     },
   ];
-  
+    
+  const [todos, setTodos] = useState(todosInit);
+
+  return (
+    <>
+      <h1>My Todo List</h1>
+      <AddTodoForm todos={todos} setTodos={setTodos} />
+      <hr/>
+      <TodoItems todos={todos} setTodos={setTodos} />
+    </>
+  );
 }
 
 export default TodoList;
