@@ -1,3 +1,5 @@
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 6: runs the authorized callback from auth.config.ts before every matching request.
 import NextAuth from 'next-auth';
 import { authConfig } from './auth.config';
  

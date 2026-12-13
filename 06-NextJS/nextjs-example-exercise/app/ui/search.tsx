@@ -1,5 +1,8 @@
 'use client'; // this is a client component => use event listeners and hooks
 
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 2, "First Todo": Search stores the search term and the current page as URL query parameters.
+
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useDebouncedCallback } from 'use-debounce';

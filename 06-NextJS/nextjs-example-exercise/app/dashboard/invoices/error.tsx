@@ -1,4 +1,8 @@
 'use client';
+
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 2: error.tsx is the catch-all error handler for the invoices route.
+// Try it: throw new Error('Test') in the invoices Page component.
  
 import { useEffect } from 'react';
  

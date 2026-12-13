@@ -1,4 +1,7 @@
 'use client';
+
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 6: LoginForm relies on the server action authenticate() in lib/actions.tsx.
  
 import {
   AtSymbolIcon,

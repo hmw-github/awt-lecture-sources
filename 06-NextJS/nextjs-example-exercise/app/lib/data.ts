@@ -1,3 +1,6 @@
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 1, "1. Architectural Overview": API layer that calls the ACME REST server with fetch.
+// Quiz "1. Fetching Data from the ACME REST-Server": which functions does the dashboard need?
 import {
   Customer,
   Invoice,
@@ -14,6 +17,7 @@ const backendUrl = process.env.BACKEND_URL;
  * Load revenue data from server.
  */
 export async function fetchRevenue(): Promise<Revenue[]> {
+  // Slides, Step 1, "3. Routing": the artificial delays make streaming visible
   // Artificially delay a response for demo purposes.
   // Don't do this in production :)
   console.log('Fetching revenue data...');
@@ -185,56 +189,52 @@ export async function fetchCustomers(): Promise<Customer[]> {
 /**
  * Saves the given invoice at the server and returns the new invoice with its id
  */
+// Slides, Step 3: used by createInvoice() to store a new invoice
 export async function storeInvoice(invoice: Invoice): Promise<Invoice> {
-  return fetch(backendUrl + 'invoice', {
+  // await the request, so callers only continue once the backend has stored the invoice
+  const response = await fetch(backendUrl + 'invoice', {
     method: 'POST', // Specify the request method as POST
     headers: {
       'Content-Type': 'application/json' // Set the Content-Type header to JSON
     },
     body: JSON.stringify(invoice) // Convert the data object to a JSON string
-  })
-  .then(response => {
-    if (!response.ok) {
-      throw new Error('createInvoice: Network response was not ok ' + response.statusText);
-    }
-    return response.json(); // Parse the JSON from the response
-  })
-  .then(data => {
-    return data;
-  })
-  .catch(error => {
-    console.error('createInvoice - Error:', error);
   });
+  if (!response.ok) {
+    // throw (instead of only logging), so the server action can report the error
+    throw new Error('storeInvoice: Network response was not ok ' + response.statusText);
+  }
+  return response.json(); // Parse the JSON from the response
 }
 
 /**
  * Updates the given invoice identified by its id on the server
  */
+// Slides, Step 4: used by updateInvoice() to save changes
 export async function changeInvoice(invoice: Invoice): Promise<void> {
-  return fetch(backendUrl + 'invoice/' + invoice.id, {
+  const response = await fetch(backendUrl + 'invoice/' + invoice.id, {
     method: 'PUT', // Specify the request method as PUT 
     headers: {
       'Content-Type': 'application/json' // Set the Content-Type header to JSON
     },
     body: JSON.stringify(invoice) // Convert the data object to a JSON string
-  })
-  .then(response => {
-    if (!response.ok) {
-      throw new Error('changeInvoice: Network response was not ok ' + response.statusText);
-    }
-  })
+  });
+  if (!response.ok) {
+    throw new Error('changeInvoice: Network response was not ok ' + response.statusText);
+  }
 }
 
 /**
  * Deletes the invoice for the given id
  */
+// Slides, Step 5: used by deleteInvoice() to delete an invoice
 export async function removeInvoice(id: string): Promise<void> {
-  fetch(backendUrl + `invoice/${id}`, {
+  // await the request: without it, the function returned before the invoice was deleted
+  const response = await fetch(backendUrl + `invoice/${id}`, {
     method: 'DELETE',
-  })
-  .catch(err => {
-    throw Error('Error deleting invoice: ' + err);
   });
+  if (!response.ok) {
+    throw new Error('removeInvoice: Network response was not ok ' + response.statusText);
+  }
 }
 
 /**

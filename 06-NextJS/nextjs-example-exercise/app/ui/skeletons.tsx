@@ -1,3 +1,5 @@
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 1, "3. Routing" (streaming) and Exercise 2: skeletons shown while data is loading.
 // Loading animation
 const shimmer =
   'before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/60 before:to-transparent';

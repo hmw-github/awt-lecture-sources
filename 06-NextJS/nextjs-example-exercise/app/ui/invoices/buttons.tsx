@@ -1,7 +1,10 @@
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Steps 2, 4 and 5: buttons for creating, editing and deleting invoices.
 import { deleteInvoice } from '@/app/lib/actions';
 import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 
+// Slides, Step 2, "First Todo": button that leads to route "/dashboard/invoices/create" (Step 3)
 export function CreateInvoice() {
   return (
     <Link
@@ -14,6 +17,7 @@ export function CreateInvoice() {
   );
 }
 
+// Slides, Step 4: the "edit" button requests route "/dashboard/invoices/<id>/edit"
 export function UpdateInvoice({ id }: { id: string }) {
   return (
     <Link
@@ -25,6 +29,7 @@ export function UpdateInvoice({ id }: { id: string }) {
   );
 }
 
+// Slides, Step 5: the trash can calls the server action deleteInvoice(id)
 export function DeleteInvoice({ id }: { id: string }) {
   const deleteInvoiceWithId = deleteInvoice.bind(null, id);
   

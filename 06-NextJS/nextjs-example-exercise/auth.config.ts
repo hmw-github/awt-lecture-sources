@@ -1,3 +1,5 @@
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 6, "Basics of Authentication": NextAuth.js configuration.
 import type { NextAuthConfig } from 'next-auth';
  
 export const authConfig = {
@@ -5,6 +7,7 @@ export const authConfig = {
     signIn: '/login',
   },
   callbacks: {
+    // Slides, Step 6: the authorized callback decides which routes need a login
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
       const isOnDashboard = nextUrl.pathname.startsWith('/dashboard');

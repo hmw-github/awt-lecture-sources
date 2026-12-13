@@ -1,3 +1,5 @@
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 2, "Second Todo: Invoice Table": loads one page of invoices that match the query.
 import Image from 'next/image';
 import { UpdateInvoice, DeleteInvoice } from '@/app/ui/invoices/buttons';
 import InvoiceStatus from '@/app/ui/invoices/status';

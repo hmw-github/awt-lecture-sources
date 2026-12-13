@@ -1,3 +1,5 @@
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 6: NextAuth.js initialization, returns signIn() and signOut().
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { authConfig } from './auth.config';
@@ -19,6 +21,7 @@ async function getUser(email: string): Promise<User | undefined> {
 export const { auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
+    // Slides, Step 6, "Verifying user credentials": the credentials provider
     Credentials({
       async authorize(credentials) {
         const parsedCredentials = z

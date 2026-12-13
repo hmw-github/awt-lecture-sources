@@ -64,7 +64,9 @@ export async function createInvoice(prevState: State, formData: FormData) {
   console.log(`invoice: ${JSON.stringify(invoice)}`);
 
   try {
-    storeInvoice(invoice);
+    // await: otherwise errors are not caught here and the redirect below
+    // may show the list before the backend has stored the invoice
+    await storeInvoice(invoice);
   } catch (error) {
     return {
       message: 'Error: Failed to Create Invoice.',
@@ -111,7 +113,7 @@ export async function updateInvoice(
   console.log(`updated invoice: ${JSON.stringify(invoice)}`);
 
   try {
-    changeInvoice(invoice); 
+    await changeInvoice(invoice);
   } catch (err) {
     return {
       message: 'Error: Failed to Update Invoice.',

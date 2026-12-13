@@ -1,5 +1,8 @@
 'use server';
 
+// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Step 1, "1. Architectural Overview": server side event handling; each action is called via a POST request.
+
 import { z } from 'zod';
 import { Invoice } from './definitions';
 import { changeInvoice, fetchInvoiceById, removeInvoice, storeInvoice } from './data';
@@ -35,6 +38,7 @@ export type State = {
   data?: FormData | null;
 };
  
+// Slides, Step 3, "Creating Invoices": zod validation, then storeInvoice() in data.ts
 export async function createInvoice(prevState: State, formData: FormData) {
   const validatedFields = CreateInvoice.safeParse({
     customerId: formData.get('customerId'),
@@ -64,7 +68,9 @@ export async function createInvoice(prevState: State, formData: FormData) {
   console.log(`invoice: ${JSON.stringify(invoice)}`);
 
   try {
-    storeInvoice(invoice);
+    // await: otherwise errors are not caught here and the redirect below
+    // may show the list before the backend has stored the invoice
+    await storeInvoice(invoice);
   } catch (error) {
     return {
       message: 'Error: Failed to Create Invoice.',
@@ -77,6 +83,7 @@ export async function createInvoice(prevState: State, formData: FormData) {
 // Use Zod to update the expected types
 const UpdateInvoice = FormSchema.omit({ id: true, date: true });
 
+// Slides, Step 4, "Editing an Invoice": zod validation, then changeInvoice() in data.ts
 export async function updateInvoice(
   id: string,
   prevState: State,
@@ -111,7 +118,7 @@ export async function updateInvoice(
   console.log(`updated invoice: ${JSON.stringify(invoice)}`);
 
   try {
-    changeInvoice(invoice); 
+    await changeInvoice(invoice);
   } catch (err) {
     return {
       message: 'Error: Failed to Update Invoice.',
@@ -122,9 +129,12 @@ export async function updateInvoice(
 }
 
 export async function deleteInvoice(id: string) {
+  // Slides, Step 5, "Deleting an Invoice": delete the invoice on the REST server
+  // and go back to the invoices page
   
 }
 
+// Slides, Step 6: LoginForm calls authenticate(), which calls signIn() from auth.ts
 export async function authenticate(
   prevState: string | undefined,
   formData: FormData,
