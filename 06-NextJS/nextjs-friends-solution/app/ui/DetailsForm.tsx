@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { Friend } from "../models/Friend";
 import { useState } from "react";
@@ -35,8 +35,9 @@ export default function DetailsForm({ friend }: { friend: Friend; }) {
     router.push("/");
   };
 
-  const changeAge = (value: any) => {
-    setAge(value);
+  const changeAge = (value: string) => {
+    // input values are always strings: convert to a number before storing
+    setAge(Number(value));
   };
 
   if (age == -1) {

@@ -1,6 +1,9 @@
 'use server';
 
-import { loadArrayFromFile, saveArrayToFile } from './fileHandler';
+// Slides: nextjs/first-nextjs-app.md ("Your First Next.js App")
+// Slide "The app has ...": the server actions for friend data.
+
+import { loadArrayFromFile, saveArrayToFile, withFileLock } from './fileHandler';
 import { Friend } from '../models/Friend';
 
 const filePath = './data.json';
@@ -39,43 +42,53 @@ export async function getFriend(id: number): Promise<string> {
  * @returns Stringified JSON representation
  */
 export async function createFriend(name: string): Promise<string> {
-  const friends: Friend[] = await loadArrayFromFile<Friend>(filePath);
   console.log(`> createFriend: ${name}`);
 
   if (!name || typeof name !== 'string') {
     throw new Error('Name is required and should be a string.');
   }
 
-  const newFriend = new Friend(name);
-  friends.push(newFriend);
-  await saveArrayToFile(filePath, friends);
-  return JSON.stringify(newFriend);
+  // read-modify-write under the lock, so concurrent requests cannot overwrite each other
+  return withFileLock(async () => {
+    const friends: Friend[] = await loadArrayFromFile<Friend>(filePath);
+    const newFriend = new Friend(name);
+    friends.push(newFriend);
+    await saveArrayToFile(filePath, friends);
+    return JSON.stringify(newFriend);
+  });
 }
 
 /**
  * Updates the friend record given
+ * Slides, Step 4: returns an error message if the age value supplied is invalid.
  * @param friendUpdate 
  * @returns empty string (success) or error message
  */
 export async function updateFriend(friendUpdate: Friend): Promise<string> {
-  const friends: Friend[] = await loadArrayFromFile<Friend>(filePath);
   console.log(`> updateFriend: ${JSON.stringify(friendUpdate)}`);
-  let message = '';
 
-  const index = friends.findIndex((friend) => friend.id === friendUpdate.id);
-  if (index === -1) {
-    message = `Friend with ID ${friendUpdate.id} not found.`;
-  } else if (!friendUpdate.name || friendUpdate.name.trim().length == 0) {
-    message = 'Name is required and should be a non-empty string.';
-  } else if (friendUpdate.age <= 0) {
-    message = 'Age must bei > 0!';
-  } else {
-    friends[index].name = friendUpdate.name;
-    friends[index].age = friendUpdate.age;  
-    await saveArrayToFile(filePath, friends);
-  }
+  // never trust the client: make sure age is really a number
+  const age = Number(friendUpdate.age);
 
-  return message;  
+  return withFileLock(async () => {
+    const friends: Friend[] = await loadArrayFromFile<Friend>(filePath);
+    let message = '';
+
+    const index = friends.findIndex((friend) => friend.id === friendUpdate.id);
+    if (index === -1) {
+      message = `Friend with ID ${friendUpdate.id} not found.`;
+    } else if (!friendUpdate.name || friendUpdate.name.trim().length == 0) {
+      message = 'Name is required and should be a non-empty string.';
+    } else if (!Number.isInteger(age) || age <= 0) {
+      message = 'Age must be a whole number > 0!';
+    } else {
+      friends[index].name = friendUpdate.name;
+      friends[index].age = age;
+      await saveArrayToFile(filePath, friends);
+    }
+
+    return message;
+  });
 }
 
 /**
@@ -84,17 +97,20 @@ export async function updateFriend(friendUpdate: Friend): Promise<string> {
  * @returns 'true' on succes or 'false' if id does not exist
  */
 export async function deleteFriend(id: number): Promise<string> {
-  const friends: Friend[] = await loadArrayFromFile<Friend>(filePath);
   console.log(`> deleteFriend: ${id}`);
-  let result = true;
 
-  const index = friends.findIndex((friend) => friend.id === id);
-  if (index === -1) {
-    result = false;
-  } else {
-    friends.splice(index, 1);
-    await saveArrayToFile(filePath, friends);  
-  }
+  return withFileLock(async () => {
+    const friends: Friend[] = await loadArrayFromFile<Friend>(filePath);
+    let result = true;
 
-  return '' + result;
+    const index = friends.findIndex((friend) => friend.id === id);
+    if (index === -1) {
+      result = false;
+    } else {
+      friends.splice(index, 1);
+      await saveArrayToFile(filePath, friends);
+    }
+
+    return '' + result;
+  });
 }

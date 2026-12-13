@@ -1,5 +1,22 @@
 import { promises as fs } from 'fs';
 
+// Tail of the queue of pending file operations. Each operation waits for the
+// previous one, so read-modify-write sequences never interleave.
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Run the given function exclusively: no other call to withFileLock runs
+ * until it has finished (successfully or with an error).
+ * Note: this protects against concurrent requests within one Node process.
+ * @param fn - The async operation, e.g. load, modify, save.
+ * @returns The result of fn.
+ */
+export function withFileLock<R>(fn: () => Promise<R>): Promise<R> {
+    const result = queue.then(fn);
+    queue = result.catch(() => undefined); // keep the queue alive after errors
+    return result;
+}
+
 /**
  * Load an array of objects from a JSON file.
  * @param filePath - The path to the JSON file.

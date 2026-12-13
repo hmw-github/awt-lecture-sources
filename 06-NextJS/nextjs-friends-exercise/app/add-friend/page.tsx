@@ -1,5 +1,8 @@
 'use client';
 
+// Slides: nextjs/first-nextjs-app.md ("Your First Next.js App")
+// Slides, Step 2: "Adding friends" - route "add-friend", component AddFriendForm
+
 import { useState } from 'react';
 import { createFriend } from '../services/friends-api';
 import { useRouter } from 'next/navigation';
@@ -11,6 +14,8 @@ export default function AddFriendForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Slides, Step 2: create a new friend record using the corresponding server action (see services/friends-api.ts)
     
     console.log(`Created friend: ${JSON.stringify(newFriend)}`);
     router.push('/');
@@ -27,6 +32,7 @@ export default function AddFriendForm() {
         <div className="form-row">
           <div className="hbox">
             <button type="submit" className="button">save</button>
+            {/* Slides, Step 2: "cancel" returns to Home - use a Link with href="/" */}
             <Link  className="button">cancel</Link>
           </div>
         </div>

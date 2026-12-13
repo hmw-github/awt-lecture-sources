@@ -1,5 +1,3 @@
-'use server';
-
 import DetailsForm from "@/app/ui/DetailsForm";
 import { getFriend } from "@/app/services/friends-api";
 

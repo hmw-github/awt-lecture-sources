@@ -1,5 +1,6 @@
-'use server';
-
+// Slides: nextjs/first-nextjs-app.md ("Your First Next.js App")
+// Slide "Basic Information" and Step 3: route "details/[id]/edit", component EditDetails
+// loads the current friend on the server and renders the client component DetailsForm.
 import DetailsForm from "@/app/ui/DetailsForm";
 import { getFriend } from "@/app/services/friends-api";
 

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { deleteFriend } from '../services/friends-api';
 import { Friend } from '../models/Friend';
 import { ReactNode } from 'react';
@@ -7,21 +10,21 @@ import "./FriendList.css";
 
 interface FriendListProps {
   friends: Friend[]; // List of friends to display
-  onDelete: () => void; // Callback function to refresh the list
 }
 
-export default function FriendList({ friends, onDelete }: FriendListProps) {
+export default function FriendList({ friends }: FriendListProps) {
+  const router = useRouter();
 
   const handleDelete = async (id: number) => {
     const res: string = await deleteFriend(id);
     const ok: boolean = JSON.parse(res);
-    if (ok) 
-      onDelete(); // Refresh the list after deletion
+    if (ok)
+      router.refresh(); // re-render the server components, which reload the list
   };
 
   let list: ReactNode;
   if (friends.length > 0) {
-    list = friends
+    list = [...friends] // copy: don't sort the props array in place
     .sort((f1, f2) => f1.name.localeCompare(f2.name))
     .map((friend) => {
       
