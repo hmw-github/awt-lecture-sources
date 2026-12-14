@@ -9,16 +9,22 @@ const DefineRoutes = () => {
       </p>
       <ul>
           <li>
-            <b>App</b> returns a <b>Router</b> element which uses <b>Routes</b> to define a paths and an associated component for every route. Whenever the browser URL matches a defined path the associated component is rendered.
+            <b>App</b> returns a <b>Router</b> element which uses <b>Routes</b> to define a 
+            path and an associated component for every route. Whenever the browser URL 
+            matches a defined path the associated component is rendered.
           </li>
           <li>
-            Since the path "/" is activated by default (see defaultActiveKey property), the component <b>Home</b> is automatically rendered on application startup.
+            The URL "localhost:3000" causes the browser to request path "/". Accordingly, 
+            the component <b>Home</b> is automatically rendered on application startup. 
+            The "Overview" nav item is activated for the same reason.
           </li>
           <li>
             Note that routes can also be nested - see the route definitions for path "/details".
           </li>
           <li>
-            When activating a nested route, using the <b>Outlet</b> component allows you to place the outcome of the nested route on your existing page (see component <b>Details</b>).
+            When activating a nested route, using the <b>Outlet</b> component 
+            allows you to place the outcome of the nested route on your existing 
+            page (see component <b>Details</b>).
           </li>
         </ul>
 

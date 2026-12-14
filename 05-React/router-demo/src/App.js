@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter as Router, Route, Routes, NavLink } from 'react-router-dom';
 import Container from 'react-bootstrap/Container';
 import Nav from 'react-bootstrap/Nav';
@@ -14,9 +13,9 @@ const App = () => {
   return (
     <Router>
       <Container className="m-3">
-        <Nav variant="pills" defaultActiveKey="/">
+        <Nav variant="pills" >
           <Nav.Item>
-            <Nav.Link as={NavLink} to="/" exact="true">
+            <Nav.Link as={NavLink} to="/">
                 Overview
             </Nav.Link>
           </Nav.Item>

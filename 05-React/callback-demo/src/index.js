@@ -17,17 +17,18 @@ const App = () => {
 
   // const addTodo = useCallback(() => {
   //   setTodos((t) => [...t, "New Todo"]);
-  // }, [todos]);
+  // }, []);
 
   return (
-    <>
+    <fieldset>
+      <h1>Parent Component</h1>
       <Todos todos={todos} addTodo={addTodo} />
       <hr />
       <div>
         Count: {count}
         <button onClick={increment}>+</button>
       </div>
-    </>
+    </fieldset>
   );
 };
 
