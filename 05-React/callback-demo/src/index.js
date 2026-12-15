@@ -11,13 +11,13 @@ const App = () => {
     setCount((c) => c + 1);
   };
 
-  const addTodo = () => {
-     setTodos((t) => [...t, "New Todo"]);
-  };
+  // const addTodo = () => {
+  //    setTodos((t) => [...t, "New Todo"]);
+  // };
 
-  // const addTodo = useCallback(() => {
-  //   setTodos((t) => [...t, "New Todo"]);
-  // }, []);
+  const addTodo = useCallback(() => {
+    setTodos((t) => [...t, "New Todo"]);
+  }, []);
 
   return (
     <fieldset>
