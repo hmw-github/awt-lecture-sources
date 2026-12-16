@@ -1,3 +1,4 @@
+// server component
 import { getFriends } from './services/friends-api';
 import Home from './ui/Home';
 
@@ -6,7 +7,7 @@ import Home from './ui/Home';
 export const dynamic = 'force-dynamic';
 
 export default async function Page() {
-  const friendsJSON = await getFriends();
+  const friendsJSON = await getFriends(); // call server action through HTTP POST
   const friends = JSON.parse(friendsJSON);
 
   return (

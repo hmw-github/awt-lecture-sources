@@ -10,7 +10,9 @@ interface HomeProps {
   friends: Friend[];
 }
 
-export default function Home({ friends }: HomeProps) {
+export default function Home(props : HomeProps) {
+  const friends = props.friends;
+  
   return (
     <div className="container">
       <div className="vbox">

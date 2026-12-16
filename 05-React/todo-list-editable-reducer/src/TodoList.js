@@ -74,13 +74,26 @@ function TodoList() {
         });
       }
       case 'done': {
-        return todos.map((t) => {
-          if (t.id === action.todo.id) {
-            t.status = 'closed';
-            return t;
+        // loop through todos and set status of action.todo to 'closed'
+
+        // with for loop:
+        const newTodoList = [];
+
+        for (let todo of todos) {
+          if (todo.id === action.todo.id) {
+            todo.status = 'closed';
           }
-          return t;
-        });
+          newTodoList.push(todo);
+        }
+
+        return newTodoList;
+
+        // return todos.map((t) => {
+        //   if (t.id === action.todo.id) {
+        //     t.status = 'closed';
+        //   }
+        //   return t;
+        // });
       }
       default: {
         throw Error('Unknown action: ' + action.type);
