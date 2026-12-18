@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Steps 2, 4 and 5: buttons for creating, editing and deleting invoices.
 import { deleteInvoice } from '@/app/lib/actions';
 import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';

@@ -1,6 +1,6 @@
 'use client';
 
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 3, "Creating Invoices": the form submit calls the server action createInvoice().
 
 import { CustomerField } from '@/app/lib/definitions';

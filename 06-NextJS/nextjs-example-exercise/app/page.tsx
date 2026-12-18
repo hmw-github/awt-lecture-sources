@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 1, "3. Routing": route "/" (landing page). "4. Styling": CSS module and Tailwind examples.
 import AcmeLogo from '@/app/ui/acme-logo';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';

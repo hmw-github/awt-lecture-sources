@@ -1,6 +1,6 @@
 'use client';
 
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 2, "Third Todo: Pagination for Invoice Table": reads the current page from the URL.
 
 import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';

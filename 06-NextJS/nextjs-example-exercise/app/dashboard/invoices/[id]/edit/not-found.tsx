@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 4: shown for invalid ids, try http://localhost:3000/dashboard/invoices/wrongid4711/edit
 import Link from 'next/link';
 import { FaceFrownIcon } from '@heroicons/react/24/outline';

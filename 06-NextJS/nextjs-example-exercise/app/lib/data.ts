@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 1, "1. Architectural Overview": API layer that calls the ACME REST server with fetch.
 // Quiz "1. Fetching Data from the ACME REST-Server": which functions does the dashboard need?
 import {

@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 1, "3. Routing": layout of the dashboard; the page is passed in as children (partial rendering).
 import SideNav from '@/app/ui/dashboard/sidenav';
 

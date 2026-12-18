@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 6, "Basics of Authentication": NextAuth.js configuration.
 import type { NextAuthConfig } from 'next-auth';
  

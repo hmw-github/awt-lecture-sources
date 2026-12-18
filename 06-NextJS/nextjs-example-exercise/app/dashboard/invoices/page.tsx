@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 2, "Displaying the invoice table": Page component of route "/dashboard/invoices".
 import Pagination from '@/app/ui/invoices/pagination';
 import Search from '@/app/ui/search';

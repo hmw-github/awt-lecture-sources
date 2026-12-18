@@ -1,6 +1,6 @@
 'use server';
 
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 1, "1. Architectural Overview": server side event handling; each action is called via a POST request.
 
 import { z } from 'zod';

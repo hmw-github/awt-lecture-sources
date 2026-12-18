@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 1, "4. Styling": example for conditional class names with clsx().
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';

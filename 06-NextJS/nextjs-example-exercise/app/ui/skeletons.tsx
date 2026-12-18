@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 1, "3. Routing" (streaming) and Exercise 2: skeletons shown while data is loading.
 // Loading animation
 const shimmer =

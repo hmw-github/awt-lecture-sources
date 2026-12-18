@@ -1,4 +1,4 @@
-// Slides: nextjs/nextjs-example.md ("Next.js Example")
+// Slides: "Next.js Example"
 // Step 6: NextAuth.js initialization, returns signIn() and signOut().
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
