@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa's sledge ride</title>
+<meta name="claude:search" content="An animated winter scene drawn on a canvas: snow falls on a soft, overcast winter day, the sun hidden behind a cloud, while a reindeer pulls Santa Claus on a red sledge piled with colourful presents down a snowy hill. At the bottom he gets off, carries the parcels one by one and lays them under a glowing, decorated Christmas tree, then waves Merry Christmas. A pause button stops and starts the animation. Christmas card, holiday animation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fa9c2}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;pointer-events:none}
+h1{margin:0;font:700 clamp(30px,5vw,50px)/1.05 "Mountains of Christmas",Georgia,serif;color:#b3122b;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,255,255,.8)}
+button{pointer-events:auto;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#b3122b;color:#fff;font:700 16px "Nunito",system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+button:hover{background:#d0193a}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<header><h1>Santa's sledge ride</h1><button id="toggle" type="button">Pause</button></header>
+<canvas id="c" aria-label="Animated winter scene: Santa rides a sledge full of presents down a snowy hill, gets off and lays the presents under a Christmas tree"></canvas>
+<script>
+{
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), btn = document.getElementById('toggle');
+let W = 0, H = 0, k = 1, t = 0, last = 0, running = true;
+let flakes = [], spray = [], bgTrees = [], fgTrees = [], clouds = [];
+let sx = 0, sv = 0;
+// Santa's story: ride -> hop -> toPile/toTree (x9) -> toSpot -> admire -> fade -> ride
+const S = { mode: 'ride', timer: 0, fx: 0, fy: 0, f: 1, idx: 0, ph: 0, walking: false };
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+let seed = 7;
+const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// Main hill: high on the left, sweeping down, flat ground on the right
+function hill(x) {
+  const u = Math.min(1, Math.max(0, x / (W * 0.46)));
+  const s = u * u * (3 - 2 * u);
+  return H * (0.40 + 0.46 * s) + H * 0.05 * Math.sin(u * Math.PI * 3) * u * (1 - u);
+}
+function slope(x) { return (hill(x + 2) - hill(x - 2)) / 4; }
+function backHill(x) { return H * (0.56 - 0.07 * Math.sin(x / W * 3.2 + 0.6)); }
+const ground = () => hill(W);
+const sc = () => k * 0.95;
+const stopX = () => W * 0.49;
+const treeX = () => W - Math.max(125 * k, W * 0.13);
+const tk = () => k * 0.85;
+// the sledge rests on two points of the hill, so it tilts smoothly over the curve
+function sledgePose(x) {
+  const d = 60 * sc(), a = hill(x - d), b = hill(x + d);
+  return { y: (a + b) / 2, ang: Math.atan2(b - a, 2 * d) };
+}
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  k = Math.max(0.42, Math.min(1.3, Math.min(W / 900, H / 650)));
+  const n = Math.round(W * H / 4500);
+  flakes = Array.from({ length: n }, () => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.8, 3.4), s: rnd(25, 70), ph: rnd(0, 6.3) }));
+  bgTrees = [];
+  for (let x = rnd(10, 40); x < W; x += rnd(28, 70) * k) bgTrees.push({ x, h: rnd(30, 55) * k });
+  fgTrees = [];
+  for (let x = rnd(-20, 30); x < W * 0.4; x += rnd(90, 190) * k) fgTrees.push({ x, h: rnd(70, 120) * k, d: rnd(40, 110) * k });
+  clouds = Array.from({ length: 4 }, () => ({ x: rnd(0, W), y: H * rnd(0.08, 0.26), s: rnd(0.7, 1.3) * k, v: rnd(6, 14) }));
+  if (S.mode !== 'ride') sx = stopX();
+}
+
+/* ---------- scenery ---------- */
+function sky() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#6f8fae'); g.addColorStop(0.55, '#a9bfd3'); g.addColorStop(1, '#cfdbe6');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // the sun, hidden behind a big cloud: only a soft glow and a silver lining show
+  const px = W * 0.82, py = H * 0.16, r = 46 * k;
+  const sg = ctx.createRadialGradient(px, py, r * 0.3, px, py, r * 3);
+  sg.addColorStop(0, 'rgba(255,244,210,.55)'); sg.addColorStop(0.35, 'rgba(255,240,200,.2)'); sg.addColorStop(1, 'rgba(255,240,200,0)');
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(px, py, r * 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f3e9c8'; ctx.beginPath(); ctx.arc(px, py + r * 0.15, r * 0.85, 0, 7); ctx.fill();
+  const c = { x: px - 32 * k * 1.6, y: py + r * 0.25, s: k * 1.6 };
+  cloud({ ...c, y: c.y - 3 * k }, 'rgba(255,248,225,.9)');
+  cloud(c, '#d3dce6');
+}
+
+function cloud(c, col) {
+  ctx.fillStyle = col || 'rgba(222,229,237,.9)';
+  ctx.beginPath();
+  [[0, 0, 34], [32, -14, 30], [62, 0, 32], [30, 8, 30], [-26, 8, 22], [88, 10, 20]].forEach(([dx, dy, r]) => {
+    ctx.moveTo(c.x + (dx + r) * c.s, c.y + dy * c.s);
+    ctx.arc(c.x + dx * c.s, c.y + dy * c.s, r * c.s, 0, 7);
+  });
+  ctx.fill();
+}
+
+function mountains() {
+  const peaks = [[-0.1, 0.5], [0.08, 0.27], [0.24, 0.42], [0.4, 0.22], [0.58, 0.4], [0.74, 0.25], [0.92, 0.38], [1.1, 0.3]];
+  ctx.fillStyle = '#6f86a0';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  peaks.forEach(([x, y]) => ctx.lineTo(x * W, y * H));
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.fillStyle = '#e2e9f0';
+  for (let i = 1; i < peaks.length - 1; i++) {
+    const [x, y] = peaks[i], [lx, ly] = peaks[i - 1], [rx, ry] = peaks[i + 1];
+    const f = 0.28, px = x * W, py = y * H;
+    const ax = px + (lx * W - px) * f, ay = py + (ly * H - py) * f;
+    const bx = px + (rx * W - px) * f, by = py + (ry * H - py) * f;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ax, ay);
+    ctx.lineTo(ax + (px - ax) * 0.3, ay + 10 * k); ctx.lineTo(px, py + 18 * k * 0.6 + (ay - py) * 0.6);
+    ctx.lineTo(bx + (px - bx) * 0.35, by + 8 * k); ctx.lineTo(bx, by); ctx.closePath(); ctx.fill();
+  }
+}
+
+function pine(x, y, h, dark) {
+  const w = h * 0.55;
+  ctx.fillStyle = '#6b4226';
+  ctx.fillRect(x - h * 0.05, y - h * 0.15, h * 0.1, h * 0.18);
+  for (let i = 0; i < 3; i++) {
+    const top = y - h + i * h * 0.24, bot = y - h * 0.12 - (2 - i) * h * 0.2, ww = w * (0.55 + i * 0.22);
+    ctx.fillStyle = dark;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + ww / 2, bot); ctx.lineTo(x - ww / 2, bot); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(x, top);
+    ctx.lineTo(x + ww * 0.2, top + (bot - top) * 0.4);
+    ctx.quadraticCurveTo(x + ww * 0.05, top + (bot - top) * 0.32, x, top + (bot - top) * 0.45);
+    ctx.quadraticCurveTo(x - ww * 0.07, top + (bot - top) * 0.3, x - ww * 0.2, top + (bot - top) * 0.4);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.ellipse(x + ww * 0.32, bot - 2 * k, ww * 0.18, 3 * k, 0.4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - ww * 0.32, bot - 2 * k, ww * 0.18, 3 * k, -0.4, 0, 7); ctx.fill();
+  }
+}
+
+function cabin(x, y) {
+  const s = k;
+  for (let i = 0; i < 6; i++) {
+    const p = ((t * 0.25 + i / 6) % 1);
+    ctx.fillStyle = `rgba(240,244,250,${0.7 * (1 - p)})`;
+    ctx.beginPath(); ctx.arc(x + 22 * s + Math.sin(p * 6 + i) * 6 * s + p * 30 * s, y - 62 * s - p * 70 * s, (5 + p * 14) * s, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#7a3e1d'; ctx.fillRect(x - 32 * s, y - 34 * s, 64 * s, 34 * s);
+  ctx.fillStyle = '#5c2c12'; ctx.fillRect(x + 16 * s, y - 64 * s, 10 * s, 20 * s);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.moveTo(x - 42 * s, y - 32 * s); ctx.lineTo(x, y - 62 * s); ctx.lineTo(x + 42 * s, y - 32 * s); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffd36b'; ctx.fillRect(x - 20 * s, y - 24 * s, 12 * s, 11 * s); ctx.fillRect(x + 10 * s, y - 24 * s, 12 * s, 11 * s);
+  ctx.fillStyle = '#4a230d'; ctx.fillRect(x - 5 * s, y - 20 * s, 10 * s, 20 * s);
+}
+
+function background() {
+  sky();
+  clouds.forEach(c => cloud(c));
+  mountains();
+  ctx.fillStyle = '#cbd7e2';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) ctx.lineTo(x, backHill(x));
+  ctx.lineTo(W, H); ctx.fill();
+  bgTrees.forEach(b => pine(b.x, backHill(b.x) + 4 * k, b.h, '#2f6b4f'));
+  cabin(W * 0.4, backHill(W * 0.4) + 6 * k);
+  const g = ctx.createLinearGradient(0, H * 0.35, 0, H);
+  g.addColorStop(0, '#eef2f6'); g.addColorStop(1, '#bccbd9');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 6) ctx.lineTo(x, hill(x));
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.strokeStyle = 'rgba(140,180,220,.35)'; ctx.lineWidth = 3 * k;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 6) ctx.lineTo(x, hill(x) + 2 * k);
+  ctx.stroke();
+  // sledge tracks
+  ctx.strokeStyle = 'rgba(150,185,215,.55)'; ctx.lineWidth = 2 * k;
+  for (const o of [6, 14]) {
+    ctx.beginPath();
+    for (let x = 0; x <= Math.min(W, sx - 100 * k); x += 6) ctx.lineTo(x, hill(x) + o * k);
+    ctx.stroke();
+  }
+  fgTrees.forEach(f => pine(f.x, hill(f.x) + f.d, f.h, '#1f5a3d'));
+}
+
+/* ---------- the Christmas tree ---------- */
+const LIGHTS = ['#ff4d4d', '#ffd23f', '#4dd2ff', '#7dff6b', '#ff7ae0', '#ffffff'];
+const tiers = [0, 1, 2, 3].map(i => ({ base: -30 - i * 62, hw: 124 - i * 26 }));
+const bulbs = [], baubles = [];
+tiers.forEach((tr, i) => {
+  for (let j = 0; j < 8; j++) {
+    const u = j / 7, y = tr.base - 18 - u * 40 + Math.sin(u * Math.PI) * 8;
+    const room = tr.hw * (1 - (tr.base - y) / 110) * 0.85;
+    bulbs.push({ x: (u * 2 - 1) * room, y, c: LIGHTS[(i * 3 + j) % LIGHTS.length], ph: srnd() * 6 });
+  }
+  for (let j = 0; j < 4; j++) {
+    const y = tr.base - 8 - srnd() * 50, room = tr.hw * (1 - (tr.base - y) / 110) * 0.8;
+    baubles.push({ x: (srnd() * 2 - 1) * room, y, r: 6 + srnd() * 4, c: ['#d7263d', '#f2c14e', '#3a7bd5', '#b14cd9', '#e0e0e0'][(i + j) % 5] });
+  }
+});
+
+function star(x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath(); ctx.fill();
+}
+
+function xmasTree() {
+  const X = treeX(), Y = ground() + 6 * k, s = tk();
+  ctx.save(); ctx.translate(X, Y); ctx.scale(s, s);
+  // warm glow on the snow
+  const gl = ctx.createRadialGradient(0, -120, 20, 0, -120, 260);
+  gl.addColorStop(0, 'rgba(255,220,140,.35)'); gl.addColorStop(1, 'rgba(255,220,140,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -120, 260, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(90,130,170,.25)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 130, 12, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#6b4226'; ctx.fillRect(-14, -34, 28, 36);
+  tiers.forEach(({ base, hw }) => {
+    const top = base - 110;
+    ctx.fillStyle = '#1d6b3a';
+    ctx.beginPath(); ctx.moveTo(0, top);
+    ctx.quadraticCurveTo(hw * 0.5, base - 40, hw, base);
+    ctx.quadraticCurveTo(0, base + 16, -hw, base);
+    ctx.quadraticCurveTo(-hw * 0.5, base - 40, 0, top); ctx.fill();
+    ctx.fillStyle = '#2f8f4e';
+    ctx.beginPath(); ctx.moveTo(0, top);
+    ctx.quadraticCurveTo(-hw * 0.5, base - 40, -hw, base);
+    ctx.quadraticCurveTo(-hw * 0.5, base + 10, -hw * 0.15, base + 12);
+    ctx.quadraticCurveTo(-hw * 0.2, base - 50, 0, top); ctx.fill();
+    // snow along the hem
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    for (let x = -hw + 10; x < hw - 5; x += 22) {
+      ctx.beginPath(); ctx.ellipse(x, base + 6 - Math.abs(x) / hw * 7, 12, 4, 0, 0, 7); ctx.fill();
+    }
+  });
+  // garlands
+  ctx.strokeStyle = 'rgba(242,193,78,.85)'; ctx.lineWidth = 2.5;
+  for (let i = 0; i < tiers.length; i++) {
+    ctx.beginPath();
+    for (let j = 0; j < 8; j++) { const b = bulbs[i * 8 + j]; ctx.lineTo(b.x, b.y + 3); }
+    ctx.stroke();
+  }
+  baubles.forEach(b => {
+    ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c9952b'; ctx.fillRect(b.x - 2.5, b.y - b.r - 3, 5, 4);
+  });
+  bulbs.forEach(b => {
+    const on = 0.55 + 0.45 * Math.sin(t * 3 + b.ph);
+    const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 14);
+    g.addColorStop(0, b.c); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = on * 0.7; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, 14, 0, 7); ctx.fill();
+    ctx.globalAlpha = 0.5 + on * 0.5; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, 3.6, 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  // star
+  const topY = tiers[3].base - 116, pulse = 1 + Math.sin(t * 2.4) * 0.08;
+  const sg = ctx.createRadialGradient(0, topY, 4, 0, topY, 60 * pulse);
+  sg.addColorStop(0, 'rgba(255,240,160,.9)'); sg.addColorStop(1, 'rgba(255,240,160,0)');
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, topY, 60 * pulse, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffcf33'; star(0, topY, 24 * pulse);
+  ctx.fillStyle = '#fff3b0'; star(0, topY, 11 * pulse);
+  ctx.restore();
+}
+
+/* ---------- presents ---------- */
+const presents = [
+  { x: -98, y: -45, w: 38, h: 32, c: '#2e7d32', r: '#ffd54f' },
+  { x: -58, y: -45, w: 34, h: 40, c: '#1e88e5', r: '#ffffff' },
+  { x: -22, y: -45, w: 38, h: 28, c: '#8e24aa', r: '#ff80ab' },
+  { x: -92, y: -77, w: 30, h: 26, c: '#fb8c00', r: '#c2185b' },
+  { x: -60, y: -85, w: 36, h: 30, c: '#e53935', r: '#fff176' },
+  { x: -22, y: -73, w: 30, h: 26, c: '#00acc1', r: '#ff7043' },
+  { x: -92, y: -103, w: 28, h: 24, c: '#fdd835', r: '#1e88e5' },
+  { x: -54, y: -115, w: 26, h: 22, c: '#43a047', r: '#e53935' },
+  { x: -20, y: -99, w: 24, h: 20, c: '#ec407a', r: '#ffffff' }
+];
+// pick up from the top of the pile first
+const ORDER = [7, 6, 8, 4, 3, 5, 1, 0, 2];
+// spots under the tree, in tree units: [x, depth]
+const SLOTS = [[-70, 4], [62, 6], [-8, 10], [-112, 16], [104, 14], [-40, 22], [30, 24], [-90, 30], [80, 30]];
+presents.forEach(p => { p.st = 'sled'; });
+
+function box(x, y, w, h, c, r) {
+  ctx.fillStyle = c; ctx.fillRect(x, y - h, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x + w * 0.78, y - h, w * 0.22, h);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x, y - h, w, 3);
+  ctx.fillStyle = r;
+  ctx.fillRect(x + w / 2 - 3, y - h, 6, h);
+  ctx.fillRect(x, y - h / 2 - 3, w, 6);
+  ctx.beginPath(); ctx.ellipse(x + w / 2 - 6, y - h - 4, 7, 4.5, -0.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + 6, y - h - 4, 7, 4.5, 0.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + w / 2, y - h - 2, 3, 0, 7); ctx.fill();
+}
+
+function placedPresents() {
+  const s = sc(), X = treeX(), G = ground();
+  presents.filter(p => p.st === 'placed').sort((a, b) => a.dy - b.dy).forEach(p => {
+    ctx.save(); ctx.translate(slotX(p.slot), G + 6 * k + p.dy * tk()); ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(90,130,170,.25)'; ctx.beginPath(); ctx.ellipse(0, 1, p.w * 0.6, 4, 0, 0, 7); ctx.fill();
+    box(-p.w / 2, 0, p.w, p.h, p.c, p.r);
+    ctx.restore();
+  });
+}
+
+/* ---------- Santa ---------- */
+function santa(armBack, armFront, mid) {
+  ctx.save(); ctx.translate(36, -88); ctx.rotate(armBack);
+  ctx.fillStyle = '#b3122b'; ctx.fillRect(-6, 0, 12, 34);
+  ctx.fillStyle = '#fff'; ctx.fillRect(-7, 30, 14, 6);
+  ctx.fillStyle = '#1b5e20'; ctx.beginPath(); ctx.arc(0, 41, 7, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#c8102e';
+  ctx.beginPath(); ctx.ellipse(46, -66, 28, 34, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillRect(42, -98, 8, 46);
+  ctx.fillStyle = '#222'; ctx.fillRect(19, -66, 55, 9);
+  ctx.fillStyle = '#f2c14e'; ctx.fillRect(40, -67, 12, 11);
+  ctx.fillStyle = '#222'; ctx.fillRect(43, -64, 6, 5);
+  ctx.fillStyle = '#f5cba7';
+  ctx.beginPath(); ctx.arc(52, -112, 15, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(36, -112);
+  ctx.quadraticCurveTo(38, -80, 56, -78); ctx.quadraticCurveTo(72, -84, 68, -110);
+  ctx.quadraticCurveTo(60, -100, 52, -104); ctx.quadraticCurveTo(44, -100, 36, -112); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(55, -104, 9, 4, 0.1, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8907a'; ctx.beginPath(); ctx.arc(60, -108, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(230,110,110,.45)'; ctx.beginPath(); ctx.arc(62, -112, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2b1a10'; ctx.beginPath(); ctx.arc(57, -116, 2, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(52, -121); ctx.lineTo(61, -120); ctx.stroke();
+  const flap = Math.sin(t * 7) * 3;
+  ctx.fillStyle = '#c8102e';
+  ctx.beginPath(); ctx.moveTo(37, -122); ctx.quadraticCurveTo(48, -146, 30 + flap, -150);
+  ctx.quadraticCurveTo(18 + flap, -146, 14 + flap, -136); ctx.quadraticCurveTo(30, -138, 67, -122); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(13 + flap, -135, 6, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(34, -127, 36, 9, 4.5) : ctx.rect(34, -127, 36, 9); ctx.fill();
+  if (mid) mid();
+  ctx.save(); ctx.translate(58, -86); ctx.rotate(armFront);
+  ctx.fillStyle = '#b3122b'; ctx.fillRect(-6, 0, 12, 30);
+  ctx.fillStyle = '#fff'; ctx.fillRect(-7, 26, 14, 6);
+  ctx.fillStyle = '#1b5e20'; ctx.beginPath(); ctx.arc(0, 37, 7, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// Santa on his feet: origin at the feet, f = facing (1 right, -1 left)
+function standingSanta(x, y, f, pose, carried) {
+  const s = sc(), ph = S.ph, swing = S.walking ? Math.sin(ph) : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(f * s, s);
+  ctx.fillStyle = 'rgba(90,130,170,.28)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 30, 5, 0, 0, 7); ctx.fill();
+  [[-9, swing], [9, -swing]].forEach(([lx, sw]) => {
+    const ox = lx + sw * 8, lift = S.walking ? Math.max(0, -sw) * 4 : 0;
+    ctx.fillStyle = '#a50e26'; ctx.fillRect(ox - 6, -36 - lift, 12, 26);
+    ctx.fillStyle = '#fff'; ctx.fillRect(ox - 7, -14 - lift, 14, 4);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ox - 7, -11 - lift, 20, 11, 4) : ctx.rect(ox - 7, -11 - lift, 20, 11); ctx.fill();
+  });
+  ctx.translate(-46, 8 - Math.abs(swing) * 2);
+  let back = swing * 0.5, front = -swing * 0.5, mid = null;
+  if (pose === 'carry') {
+    back = -1.45; front = -1.35;
+    mid = () => box(85 - carried.w / 2, -70 + carried.h / 2, carried.w, carried.h, carried.c, carried.r);
+  } else if (pose === 'hop') { back = -2.8; front = -2.6; }
+  else if (pose === 'wave') { back = -2.5 + Math.sin(t * 6) * 0.45; front = -0.3; }
+  santa(back, front, mid);
+  ctx.restore();
+}
+
+function sledge(x, y, ang, withSanta, bumpy) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc(), sc());
+  if (bumpy) ctx.translate(0, Math.sin(t * 22) * 1.2);
+  ctx.fillStyle = 'rgba(90,130,170,.25)';
+  ctx.beginPath(); ctx.ellipse(0, 4, 120, 6, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#c9952b'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-112, -6); ctx.quadraticCurveTo(-112, 0, -100, 0); ctx.lineTo(92, 0);
+  ctx.quadraticCurveTo(128, 0, 124, -26); ctx.quadraticCurveTo(121, -38, 110, -32); ctx.stroke();
+  ctx.lineWidth = 5;
+  for (const x2 of [-82, -24, 40, 88]) { ctx.beginPath(); ctx.moveTo(x2, 0); ctx.lineTo(x2, -20); ctx.stroke(); }
+  presents.forEach((p, i) => {
+    if (p.st !== 'sled') return;
+    const wob = bumpy ? Math.sin(t * 9 + i * 1.7) * 0.9 : 0;
+    box(p.x, p.y + 12 + wob, p.w, p.h, p.c, p.r);
+  });
+  if (withSanta) santa(-2.3 + Math.sin(t * 5) * 0.45, -0.6);
+  ctx.fillStyle = '#a50e26';
+  ctx.beginPath(); ctx.moveTo(-108, -18); ctx.lineTo(96, -18);
+  ctx.quadraticCurveTo(118, -20, 114, -62); ctx.quadraticCurveTo(104, -50, 84, -50);
+  ctx.lineTo(-102, -46); ctx.quadraticCurveTo(-112, -46, -108, -18); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.12)';
+  ctx.beginPath(); ctx.moveTo(-100, -44); ctx.lineTo(84, -48); ctx.lineTo(84, -40); ctx.lineTo(-100, -36); ctx.fill();
+  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-104, -46); ctx.lineTo(84, -50); ctx.quadraticCurveTo(104, -50, 114, -62); ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-96, -22); ctx.lineTo(92, -22); ctx.stroke();
+  ctx.beginPath(); ctx.arc(10, -33, 7, 0.3, 5.6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-50, -33, 7, 3.4, 8.7); ctx.stroke();
+  ctx.fillStyle = '#f2c14e';
+  for (const bx of [-80, -20, 40, 70]) { ctx.beginPath(); ctx.arc(bx, -33, 2.5, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+
+/* ---------- reindeer ---------- */
+let gallop = 0;
+// one reindeer, in sledge units ahead of the sledge's centre
+const RS = 1.2;
+const TEAM = [{ d: 178, far: false, ph: 0 }];
+
+function reindeerAt(m) {
+  const x = sx + (m.d + (m.far ? 10 : 0)) * sc();
+  return { x, y: hill(x) - (m.far ? 9 * k : 0), ang: Math.atan(slope(x)) };
+}
+
+function reindeer(m, moving) {
+  const { x, y, ang } = reindeerAt(m), s = sc() * RS;
+  const g = gallop + m.ph, run = moving ? 1 : 0;
+  const bob = run ? Math.sin(g * 2) * 2.5 : 0;
+  const graze = run ? 0 : Math.max(0, Math.sin(t * 0.8 + m.ph * 2)) * 0.25;
+  const fur = m.far ? '#7a4b22' : '#97602d', dark = m.far ? '#4e2f14' : '#5e3a19';
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(90,130,170,.25)';
+  ctx.beginPath(); ctx.ellipse(4, 2, 42, 5, 0, 0, 7); ctx.fill();
+  // legs: [hip x, swing phase]
+  const legs = [[-24, 0], [-16, Math.PI], [20, Math.PI * 0.5], [28, Math.PI * 1.5]];
+  legs.forEach(([hx, lp], i) => {
+    const a = run ? Math.sin(g + lp) * 0.55 : (i % 2 ? 0.06 : -0.06);
+    ctx.save(); ctx.translate(hx, -42 + bob); ctx.rotate(a);
+    ctx.fillStyle = i % 2 ? dark : fur;
+    ctx.fillRect(-3.5, 0, 7, 22);
+    ctx.save(); ctx.translate(0, 22); ctx.rotate(run ? Math.max(0, Math.sin(g + lp + 1)) * 0.6 : 0);
+    ctx.fillRect(-3, 0, 6, 20);
+    ctx.fillStyle = '#2a1a0d'; ctx.fillRect(-3.5, 17, 8, 5);
+    ctx.restore(); ctx.restore();
+  });
+  ctx.translate(0, bob);
+  // tail
+  ctx.fillStyle = '#f4efe6'; ctx.beginPath(); ctx.ellipse(-36, -56, 6, 4, -0.6, 0, 7); ctx.fill();
+  // body and belly
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, -50, 36, 15, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d9b98f'; ctx.beginPath(); ctx.ellipse(2, -42, 24, 6, 0, 0, 7); ctx.fill();
+  // red harness band with bells
+  ctx.fillStyle = '#b3122b'; ctx.fillRect(-6, -65, 9, 30);
+  ctx.save(); ctx.translate(28, -56); ctx.rotate(-0.9 + graze * 2);
+  // neck and head
+  ctx.fillStyle = fur; ctx.fillRect(-7, -30, 15, 32);
+  ctx.fillStyle = '#f4efe6'; ctx.fillRect(4, -26, 4, 24);
+  ctx.fillStyle = '#b3122b'; ctx.fillRect(-8, -6, 17, 6);
+  ctx.fillStyle = '#f2c14e';
+  for (const bx of [-4, 1, 6]) { ctx.beginPath(); ctx.arc(bx, 3, 2.6, 0, 7); ctx.fill(); }
+  ctx.translate(0, -30); ctx.rotate(0.9);
+  // antlers
+  ctx.strokeStyle = '#d8c3a0'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  [[-4, 1], [3, 0.82]].forEach(([ox, sz]) => {
+    ctx.beginPath(); ctx.moveTo(ox, -6);
+    ctx.quadraticCurveTo(ox - 10 * sz, -22 * sz, ox - 2 * sz, -34 * sz);
+    ctx.moveTo(ox - 6 * sz, -18 * sz); ctx.lineTo(ox + 4 * sz, -24 * sz);
+    ctx.moveTo(ox - 4 * sz, -28 * sz); ctx.lineTo(ox + 5 * sz, -33 * sz);
+    ctx.moveTo(ox - 7 * sz, -14 * sz); ctx.lineTo(ox - 14 * sz, -20 * sz);
+    ctx.stroke();
+  });
+  // ear, head, muzzle
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(-8, -2, 7, 3.5, -0.5, 0, 7); ctx.fill();
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(6, 0, 14, 9, 0.35, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d9b98f'; ctx.beginPath(); ctx.ellipse(16, 5, 6, 5, 0.35, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2a1a0d'; ctx.beginPath(); ctx.arc(20, 5, 3.4, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, -3, 2, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+// reins from the sledge's curled front to each reindeer's harness
+function reins(pose) {
+  const s = sc(), c = Math.cos(pose.ang), n = Math.sin(pose.ang);
+  const fx = sx + (116 * c + 34 * n) * s, fy = pose.y + (116 * n - 34 * c) * s;
+  ctx.strokeStyle = '#7a1020'; ctx.lineWidth = Math.max(1.5, 2.2 * k);
+  TEAM.forEach(m => {
+    const r = reindeerAt(m), hs = sc() * RS;
+    const hx = r.x + (-6 * Math.cos(r.ang) + 52 * Math.sin(r.ang)) * hs, hy = r.y + (-6 * Math.sin(r.ang) - 52 * Math.cos(r.ang)) * hs;
+    ctx.beginPath(); ctx.moveTo(fx, fy);
+    ctx.quadraticCurveTo((fx + hx) / 2, Math.max(fy, hy) + 8 * k, hx, hy); ctx.stroke();
+  });
+}
+
+/* ---------- story ---------- */
+const feetY = () => ground() + 18 * k;
+const pileX = p => sx + (p.x + p.w / 2) * sc() + 39 * sc();
+const slotX = i => treeX() + SLOTS[i][0] * tk();
+
+function walkTo(target, dt) {
+  const d = target - S.fx, v = 210 * k * dt;
+  S.walking = true;
+  S.ph += dt * 11;
+  if (Math.abs(d) <= v) { S.fx = target; S.walking = false; return true; }
+  S.f = Math.sign(d); S.fx += Math.sign(d) * v;
+  return false;
+}
+
+function reset() {
+  presents.forEach(p => { p.st = 'sled'; });
+  Object.assign(S, { mode: 'ride', timer: 0, idx: 0, walking: false, f: 1 });
+  sx = -240 * k; sv = W * 0.08; spray = [];
+}
+
+function story(dt) {
+  S.timer += dt;
+  if (S.mode === 'ride') {
+    const sl = slope(sx), target = W * 0.07 + 520 * k * sl;
+    sv += (target - sv) * Math.min(1, dt * 1.2);
+    const room = stopX() - sx;
+    if (room < W * 0.35) sv = Math.min(sv, Math.sqrt(2 * 260 * k * Math.max(0, room)));
+    sx += sv * dt;
+    if (stopX() - sx < 0.6) { sx = stopX(); sv = 0; S.mode = 'hop'; S.timer = 0; }
+    // snow spray behind the runners
+    const a = Math.atan(slope(sx));
+    const rx = sx - Math.cos(a) * 108 * k, ry = hill(sx) - Math.sin(a) * 108 * k;
+    const n = Math.round(sv * dt * 0.5);
+    for (let i = 0; i < n; i++) spray.push({ x: rx + rnd(-4, 4), y: ry - rnd(0, 6) * k, vx: -rnd(20, 90) * k, vy: -rnd(30, 110) * k, l: 1, r: rnd(1.5, 4) * k });
+  } else if (S.mode === 'hop') {
+    const d = Math.min(1, S.timer / 0.9), s = sc();
+    const x0 = sx + 46 * s, y0 = ground() - 30 * s, x1 = sx + 160 * s, y1 = feetY();
+    S.fx = x0 + (x1 - x0) * d; S.fy = y0 + (y1 - y0) * d - 90 * s * 4 * d * (1 - d); S.f = 1;
+    if (d >= 1) { S.mode = 'toPile'; S.fy = feetY(); S.timer = 0; }
+  } else if (S.mode === 'toPile') {
+    const p = presents[ORDER[S.idx]];
+    if (S.timer > 0.35 && walkTo(pileX(p), dt)) { p.st = 'carry'; S.mode = 'toTree'; S.timer = 0; S.f = 1; }
+  } else if (S.mode === 'toTree') {
+    const p = presents[ORDER[S.idx]];
+    if (S.timer > 0.3 && walkTo(slotX(S.idx) - 39 * sc(), dt)) {
+      p.st = 'placed'; p.slot = S.idx; p.dy = SLOTS[S.idx][1];
+      S.idx++; S.timer = 0;
+      S.mode = S.idx < presents.length ? 'toPile' : 'toSpot';
+    }
+  } else if (S.mode === 'toSpot') {
+    if (S.timer > 0.4 && walkTo(treeX() - 175 * tk(), dt)) { S.mode = 'admire'; S.timer = 0; S.f = 1; }
+  } else if (S.mode === 'admire') {
+    if (S.timer > 7) { S.mode = 'fade'; S.timer = 0; }
+  } else if (S.mode === 'fade') {
+    if (S.timer > 1.2) reset();
+  }
+  if (!S.walking) S.ph = 0;
+}
+
+function step(dt) {
+  t += dt;
+  clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 150 * k) c.x = -150 * k; });
+  story(dt);
+  if (S.mode === 'ride') gallop += Math.max(sv, 40 * k) * dt / (20 * k);
+  spray.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * k * dt; p.l -= dt * 1.4; });
+  spray = spray.filter(p => p.l > 0);
+  const wind = 18 + Math.sin(t * 0.3) * 14;
+  flakes.forEach(f => {
+    f.y += f.s * dt * (0.6 + f.r / 3);
+    f.x += (wind + Math.sin(t * 1.3 + f.ph) * 16) * dt * (f.r / 2.5);
+    if (f.y > H + 5) { f.y = -5; f.x = rnd(-20, W); }
+    if (f.x > W + 5) f.x = -5;
+  });
+}
+
+function greeting(alpha) {
+  const size = Math.max(36, Math.min(96, W * 0.08));
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `700 ${size}px "Mountains of Christmas", Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = size * 0.12; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round';
+  const y = H * 0.27 + Math.sin(t * 1.5) * 4;
+  ctx.strokeText('Merry Christmas!', W / 2, y);
+  ctx.fillStyle = '#b3122b'; ctx.fillText('Merry Christmas!', W / 2, y);
+  ctx.restore();
+}
+
+function draw() {
+  background();
+  xmasTree();
+  placedPresents();
+  ctx.fillStyle = '#ffffff';
+  spray.forEach(p => { ctx.globalAlpha = Math.max(0, p.l) * 0.9; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  const riding = S.mode === 'ride';
+  const pose = sledgePose(sx), moving = riding && sv > 5;
+  TEAM.filter(m => m.far).forEach(m => reindeer(m, moving));
+  reins(pose);
+  sledge(sx, pose.y, pose.ang, riding, riding && running);
+  TEAM.filter(m => !m.far).forEach(m => reindeer(m, moving));
+  if (!riding) {
+    const carried = presents.find(p => p.st === 'carry');
+    const pose = S.mode === 'hop' ? 'hop' : carried ? 'carry' : (S.mode === 'admire' || S.mode === 'fade') ? 'wave' : 'walk';
+    standingSanta(S.fx, S.mode === 'hop' ? S.fy : feetY(), S.f, pose, carried);
+  }
+  ctx.fillStyle = '#ffffff';
+  flakes.forEach(f => {
+    ctx.globalAlpha = 0.55 + f.r / 8;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * Math.max(0.8, k), 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  if (S.mode === 'admire') greeting(Math.min(1, S.timer / 1.2));
+  if (S.mode === 'fade') {
+    greeting(1);
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(1, S.timer / 1.2)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0);
+  last = now;
+  if (running) step(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+btn.addEventListener('click', () => {
+  running = !running;
+  btn.textContent = running ? 'Pause' : 'Play';
+});
+addEventListener('resize', resize);
+
+resize();
+reset();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  running = false; btn.textContent = 'Play'; sx = W * 0.3;
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
